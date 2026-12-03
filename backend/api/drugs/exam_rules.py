@@ -15,6 +15,8 @@ CLASS_OVERRIDES = {
 #Questions will TYPICALLY start with either the generic name or brand name when asking about its details
 NAME_FIELDS = {"generic_name", "brand_name"}
 
+GROUPING_FIELDS = {"drug_class", "pharm_class"}
+
 IDENTIFY_PROMPT_FIELDS = {"drug_class", "primary_fda_ind", "moa", "boxed_warnings"}
 
 SALT_FORMS = {"calcium", "sodium", "hydrochloride" , "hcl", "potassium", "besylate",
@@ -85,6 +87,7 @@ def norm_input(s):
     return norm(s).strip(".,;:!?®™ ")
 #Normalizes the drug classification so that users are able to guess it easier
 def norm(s):
+    s = re.sub(r"\s*/\s*", "/", s)
     return " ".join(s.casefold().split())
 
 def derive_accepted(stored):
@@ -101,10 +104,16 @@ def derive_accepted(stored):
             accepted.add(p)
     return accepted - NOISE
 
+def derive_pharm_class(stored):
+    '''Full answer or the answer without parentheses; combinations must have all classifications'''
+    base = re.sub(r"\s*\([^)]*\)", "", stored)
+    return {norm(stored), norm(base)}
+
 FREE_TEXT_GRADERS = {
         "drug_class" : lambda s: CLASS_OVERRIDES.get(s) or derive_accepted(s),
         "generic_name" : derive_generic_answers,
         "brand_name" : derive_brand_answers,
+        "pharm_class" : derive_pharm_class,
     }
     
 @lru_cache(maxsize = None)
@@ -143,6 +152,7 @@ ANSWER_FORMATS = {
     "generic_name" : {AnswerFormat.FREE_TEXT, AnswerFormat.MULTIPLE_CHOICE},
     "brand_name" : {AnswerFormat.FREE_TEXT, AnswerFormat.MULTIPLE_CHOICE},
     "drug_class" : {AnswerFormat.FREE_TEXT, AnswerFormat.MULTIPLE_CHOICE},
+    "pharm_class" : {AnswerFormat.FREE_TEXT, AnswerFormat.MULTIPLE_CHOICE},
     "primary_fda_ind" : {AnswerFormat.MULTIPLE_CHOICE},
     "other_fda_ind" : {AnswerFormat.MULTIPLE_CHOICE},
     "avail_strengths" : {AnswerFormat.MULTIPLE_CHOICE},

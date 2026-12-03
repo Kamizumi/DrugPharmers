@@ -1,4 +1,5 @@
 from rest_framework.test import APITestCase
+from collections import defaultdict
 from django.test import TestCase
 from django.core.management import call_command
 from .models import Drug, ExamAttempt, ExamAnswer
@@ -10,16 +11,31 @@ from .exam_rules import QuestionMode, AnswerFormat, ANSWER_FORMATS, NAME_FIELDS,
 # Create your tests here.
 
 REQUIRED_FIELDS = {
-                    "generic_name", "brand_name", "drug_class",
+                    "generic_name", "brand_name", "drug_class", "pharm_class", "therapeutic_category",
                     "primary_fda_ind", "avail_strengths", "moa", "dosing_regimen",
                     "side_effects"
                 }
 
 EXPECTED_FIELDS = {
-                    "id", "ranking", "generic_name", "brand_name", "drug_class",
-                    "primary_fda_ind", "other_fda_ind", "avail_strengths", "moa",
-                    "dosing_regimen", "side_effects", "boxed_warnings"
+                    "id", "ranking", "generic_name", "brand_name", "drug_class", "pharm_class", 
+                    "therapeutic_category", "primary_fda_ind", "other_fda_ind", "avail_strengths", 
+                    "moa", "dosing_regimen", "side_effects", "boxed_warnings"
                 }
+
+MULTI_PARENT_OK = {
+    "Calcium channel blocker (dihydropyridine)",
+    "Calcium channel blocker (non-dihydropyridine)",
+    "Alpha-1 blocker",
+    "Gabapentinoid (alpha-2-delta ligand)",
+    "Anticonvulsant (sodium channel blocker)",
+    "Selective serotonin reuptake inhibitor",
+    "Benzodiazepine",
+    "Nonbenzodiazepine hypnotic (Z-drug)",
+    "Factor Xa inhibitor",
+    "Antimuscarinic",
+    "GLP-1 receptor agonist",
+    "Selective estrogen receptor modulator",
+}
 
 class TestAPIs(APITestCase):
 
@@ -29,6 +45,8 @@ class TestAPIs(APITestCase):
                                         generic_name = "A",
                                         brand_name = "A Train",
                                         drug_class = "Drug Type A",
+                                        pharm_class = "larp larp",
+                                        therapeutic_category = "candy",
                                         primary_fda_ind = "Used to treat farts",
                                         other_fda_ind = "Also treats hiccups",
                                         avail_strengths = "5mg, 10mg, 15mg",
@@ -43,6 +61,8 @@ class TestAPIs(APITestCase):
                                         generic_name = 'B',
                                         brand_name = "BoomerTown",
                                         drug_class = "Antipsychotic",
+                                        pharm_class = "Meow meow",
+                                        therapeutic_category = "love",
                                         primary_fda_ind = "Helps remedy schizophrenia",
                                         avail_strengths = ".25 mcg",
                                         moa = "stomach",
@@ -118,6 +138,32 @@ class TestAPIs(APITestCase):
         '''Individual drug view and list drug view have identical fields'''
         response = self.client.get(f"/api/drugs/{self.full_drug.pk}/")
         self.assertEqual(set(response.data.keys()), EXPECTED_FIELDS)
+
+class TestDrugData(TestCase):
+    '''Class to ensure test data is clean'''
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_drugs")
+
+    def test_therapeutic_categories_are_known(self):
+        '''Fails for future typos if I ever change up one of the categories/Extra categories that I didn't mean to add'''
+        CATEGORIES = {"Cardiovascular", "Gastrointestinal", "Endocrine/Metabolic", "Neurologic", 
+                        "Psychiatric", "Pain/Analgesia", "Respiratory/Allergy", "Hematologic", 
+                        "Genitourinary", "Musculoskeletal", "Anti-infective", "Ophthalmic", "Dermatologic",
+                        "Reproductive/Hormonal", "Oncology", "Other"}
+        actual = set(Drug.objects.values_list("therapeutic_category", flat = True))
+        self.assertEqual(actual, CATEGORIES)
+
+    def test_pharm_class_has_one_parent_unless_allowed(self):
+        parents = defaultdict(set)
+        for pc, dc in Drug.objects.values_list("pharm_class", "drug_class"):
+            parents[pc].add(dc)
+
+        multi = {pc for pc, dcs in parents.items() if len(dcs) > 1}
+        self.assertEqual(multi, MULTI_PARENT_OK)
+            
+
+
 
 
     

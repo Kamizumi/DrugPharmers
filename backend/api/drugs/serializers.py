@@ -7,7 +7,9 @@ from django.db import models
 class DrugSerializer(serializers.ModelSerializer):
     class Meta:
         model = Drug
-        fields = '__all__'
+        fields = ["id", "ranking", "generic_name", "brand_name", "drug_class", "pharm_class", "therapeutic_category",
+        "primary_fda_ind", "other_fda_ind", "avail_strengths", "moa", "dosing_regimen",
+        "side_effects", "boxed_warnings"]
 class ExamAttemptCreateSerializer(serializers.ModelSerializer):
 
     class Meta:

@@ -8,6 +8,8 @@ class Drug(models.Model):
     generic_name = models.CharField(max_length = 200)
     brand_name = models.CharField(max_length = 200)
     drug_class = models.CharField(max_length = 200)
+    pharm_class = models.CharField(max_length= 200)
+    therapeutic_category = models.CharField(max_length = 50)
     primary_fda_ind = models.TextField()
     other_fda_ind = models.TextField(blank = True, default = "")
     avail_strengths = models.TextField()

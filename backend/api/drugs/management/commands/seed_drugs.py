@@ -12,14 +12,16 @@ class Command(BaseCommand):
 
         with open(settings.DRUG_SEED_CSV, encoding = 'utf-8-sig') as drug_file:
             reader = csv.DictReader(drug_file)
-            for i, row in enumerate(reader):
+            for row in reader:
 
                 Drug.objects.update_or_create(
                     generic_name = row['generic_name'],
                     brand_name = row['brand_name'],
                     defaults = {
-                        'ranking' : int(row['Rank']),
+                        'ranking' : int(row['rank']),
                         'drug_class': row['drug_class'],
+                        'pharm_class' : row['pharm_class'],
+                        'therapeutic_category' : row['therapeutic_category'],
                         'primary_fda_ind': row['primary_fda_ind'],
                         'other_fda_ind': row['other_fda_ind'],
                         'avail_strengths': row['available_strengths'],
@@ -30,6 +32,7 @@ class Command(BaseCommand):
 
                     }
                 )
+        self.stdout.write(self.style.WARNING(f"\nSucessfully seeded data"))
 
 
     
